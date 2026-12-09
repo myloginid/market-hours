@@ -9,6 +9,7 @@ Runs on macOS 13+ as a **menu bar agent** (accessory activation policy; no dock 
 - **Menu bar** (`MKT`): per-market countdown, color-coded by urgency (green / orange / red).
 - **Notifications**: macOS UserNotifications 30 minutes before open/close (enable via menu → *Enable Notifications*).
 - **Single instance**: only one copy runs; lock file in `~/Library/Application Support/Market Hours/.lock`.
+- **Login autostart**: `install-app.sh` registers a LaunchAgent so **MKT** starts when you log in (reboot/restart). Disable with `./scripts/disable-login-autostart.sh`.
 - **DST-aware**: all session times are defined in each exchange’s IANA timezone (`zoneinfo`); US hours use `America/New_York` so Singapore/local display shifts automatically when US switches between EST and EDT.
 
 ## Markets and sessions
@@ -44,6 +45,8 @@ The menu bar uses your Mac’s local timezone for countdowns; notification subti
 | `setup_market_hours.py` | py2app build configuration |
 | `market-close-countdown` | Terminal live countdown (`Esc` to quit) |
 | `market-hours` | Shell helper: `open ~/Applications/Market\ Hours.app` |
+| `scripts/enable-login-autostart.sh` | Launch Market Hours at login (called by `install-app.sh`) |
+| `scripts/disable-login-autostart.sh` | Remove login autostart |
 
 ## Run from source (development)
 

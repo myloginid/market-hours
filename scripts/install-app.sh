@@ -18,5 +18,6 @@ ditto "${ROOT}/dist/Market Hours.app" "${DEST}"
 rm -rf "${ROOT}/dist/Market Hours.app"
 
 echo "Installed: ${DEST}"
+"${ROOT}/scripts/enable-login-autostart.sh"
 echo "Open once from Applications (not from the project folder)."
 open "${DEST}"
