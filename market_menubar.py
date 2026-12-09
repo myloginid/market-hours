@@ -20,6 +20,7 @@ _ROOT = Path(__file__).resolve().parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 import market_hours  # noqa: E402
+import totp_support  # noqa: E402
 
 LOCK_PATH = Path.home() / "Library/Application Support/Market Hours/.lock"
 LOG_PATH = Path.home() / "Library/Logs/market-hours.log"
@@ -294,6 +295,8 @@ class MarketHoursApp(rumps.App):
             raise
         _log(f"started; sessions={len(self.sessions)} menubar=text")
         self.market_items: list[rumps.MenuItem] = []
+        self.totp_accounts: list[totp_support.TotpAccount] = []
+        self.totp_items: list[rumps.MenuItem] = []
         self.notified: set[str] = set()
         self._build_menu()
         self.timer = rumps.Timer(self.refresh, 1)
@@ -311,8 +314,54 @@ class MarketHoursApp(rumps.App):
         self.menu.add(rumps.separator)
         self.menu.add(rumps.MenuItem("Enable Notifications", callback=self.enable_notifications))
         self.menu.add(rumps.MenuItem("Send Test Alert", callback=self.send_test_alert))
+        self._add_totp_menu_section()
         self.menu.add(rumps.separator)
         self.menu.add(rumps.MenuItem("Quit", callback=rumps.quit_application))
+
+    def _add_totp_menu_section(self) -> None:
+        try:
+            self.totp_accounts = totp_support.load_accounts()
+        except Exception as exc:  # noqa: BLE001
+            _log(f"totp load skipped: {exc}")
+            self.totp_accounts = []
+        if not self.totp_accounts:
+            return
+        self.menu.add(rumps.separator)
+        hint = rumps.MenuItem("TOTP — click account to copy code")
+        hint.set_callback(None)
+        self.menu.add(hint)
+        self.totp_items = []
+        for account in self.totp_accounts:
+            item = rumps.MenuItem("…")
+            item.set_callback(self._totp_copy_callback(account.name))
+            self.totp_items.append(item)
+            self.menu.add(item)
+        _log(f"totp menu: {len(self.totp_accounts)} accounts from {totp_support.config_path()}")
+
+    def _totp_copy_callback(self, account_name: str):
+        def copy(_sender: object) -> None:
+            try:
+                secret = next(a.secret for a in self.totp_accounts if a.name == account_name)
+                code, _remaining = totp_support.totp_now(secret)
+            except (StopIteration, RuntimeError) as exc:
+                rumps.alert("TOTP", f"Could not generate code for {account_name}: {exc}")
+                return
+            if totp_support.copy_to_clipboard(code):
+                rumps.notification("Copied to clipboard", account_name, code)
+            else:
+                rumps.alert("TOTP", f"{account_name}: {code}\n\n(Could not copy to clipboard.)")
+
+        return copy
+
+    def _refresh_totp_labels(self) -> None:
+        if not self.totp_items or len(self.totp_items) != len(self.totp_accounts):
+            return
+        for item, account in zip(self.totp_items, self.totp_accounts, strict=True):
+            try:
+                code, remaining = totp_support.totp_now(account.secret)
+                item.title = f"   {account.name}: {code}  (~{remaining}s)   "
+            except RuntimeError:
+                item.title = f"   {account.name}: unavailable   "
 
     @rumps.clicked("Enable Notifications")
     def enable_notifications(self, _sender: object) -> None:
@@ -349,6 +398,7 @@ class MarketHoursApp(rumps.App):
                     item.title = text
 
             self.title = "MKT" if open_count == 0 else f"MKT {open_count}"
+            self._refresh_totp_labels()
             self._check_notifications(statuses, now)
         except Exception as exc:  # noqa: BLE001
             _log(f"refresh error: {exc}\n{traceback.format_exc()}")

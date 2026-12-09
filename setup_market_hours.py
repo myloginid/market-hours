@@ -1,7 +1,7 @@
 from setuptools import setup
 
 APP = ["market_menubar.py"]
-DATA_FILES = [("", ["market_hours.py", "menubar_icon.png"])]
+DATA_FILES = [("", ["market_hours.py", "totp_support.py", "menubar_icon.png"])]
 OPTIONS = {
     "argv_emulation": False,
     "iconfile": "app_icon.icns",
@@ -20,7 +20,7 @@ OPTIONS = {
         ),
     },
     "packages": ["rumps", "UserNotifications"],
-    "includes": ["market_hours"],
+    "includes": ["market_hours", "totp_support", "pyotp"],
     "excludes": ["setuptools", "pip", "pkg_resources"],
 }
 

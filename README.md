@@ -83,7 +83,7 @@ Manual build:
 cd /path/to/market-hours
 python3.14 -m venv .market-hours-venv   # or python3.12 / python3.13
 source .market-hours-venv/bin/activate
-pip install py2app rumps pyobjc-framework-Cocoa pyobjc-framework-UserNotifications
+pip install py2app rumps pyotp pyobjc-framework-Cocoa pyobjc-framework-UserNotifications
 python setup_market_hours.py py2app
 ditto "dist/Market Hours.app" "$HOME/Applications/Market Hours.app"
 rm -rf "dist/Market Hours.app"   # avoid two icons in Finder
